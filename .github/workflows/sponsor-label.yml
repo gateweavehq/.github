@@ -2,10 +2,6 @@ name: Sponsor label
 
 on:
   workflow_call:
-    secrets:
-      SPONSORS_TOKEN:
-        required: false
-
 permissions:
   issues: write
 
@@ -22,6 +18,5 @@ jobs:
       - name: Label a sponsor's issue
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          SPONSORS_TOKEN: ${{ secrets.SPONSORS_TOKEN }}
           SPONSOR_TARGETS: gateweavehq,xgame92
         run: node .community/scripts/sponsor-label.mjs
