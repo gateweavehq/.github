@@ -127,7 +127,7 @@ export async function main({ env = process.env, fetchImpl = fetch } = {}) {
 	if (!issue || !author || issue.pull_request) return { labelled: false, reason: "not an issue" };
 
 	const apiUrl = env.GITHUB_API_URL ?? "https://api.github.com";
-	const targets = (env.SPONSOR_TARGETS ?? "gateweavehq,xgame92")
+	const targets = (env.SPONSOR_TARGETS ?? "xgame92")
 		.split(",")
 		.map((target) => target.trim())
 		.filter(Boolean);

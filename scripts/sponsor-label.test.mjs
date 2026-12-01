@@ -93,7 +93,7 @@ async function runMain(authorIsSponsor) {
 			GITHUB_EVENT_PATH: eventPath,
 			GITHUB_REPOSITORY: "gateweavehq/track",
 			GITHUB_TOKEN: "test",
-			SPONSOR_TARGETS: "gateweavehq,xgame92",
+			SPONSOR_TARGETS: "xgame92",
 		},
 		fetchImpl,
 	});
