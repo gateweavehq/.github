@@ -1,0 +1,22 @@
+name: Sponsor label
+
+on:
+  workflow_call:
+permissions:
+  issues: write
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the shared sponsor workflow
+        uses: actions/checkout@v7
+        with:
+          repository: gateweavehq/.github
+          path: .community
+          persist-credentials: false
+      - name: Label a sponsor's issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SPONSOR_TARGETS: xgame92
+        run: node .community/scripts/sponsor-label.mjs
