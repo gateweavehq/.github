@@ -5,10 +5,11 @@ import { join } from "node:path";
 import test from "node:test";
 import { main, sponsorLogins, sponsorsFromPayload } from "./sponsor-label.mjs";
 
-function payload(logins, pageInfo = { hasNextPage: false, endCursor: null }) {
+function payload(logins, pageInfo = { hasNextPage: false, endCursor: null }, typename = "User") {
 	return {
 		data: {
-			user: {
+			repositoryOwner: {
+				__typename: typename,
 				sponsorshipsAsMaintainer: {
 					nodes: logins.map((login) => ({ sponsorEntity: { login } })),
 					pageInfo,
@@ -35,10 +36,13 @@ test("reads sponsor logins from a GraphQL page", () => {
 	);
 });
 
-test("pages through a maintainer's sponsors", async () => {
+test("pages through a maintainer's sponsors with the owner abstraction", async () => {
 	const cursors = [];
+	let query = "";
 	const fetchImpl = async (_url, init) => {
-		const variables = JSON.parse(init.body).variables;
+		const body = JSON.parse(init.body);
+		query = body.query;
+		const variables = body.variables;
 		cursors.push(variables.cursor);
 		if (!variables.cursor) {
 			return jsonResponse(payload(["First"], { hasNextPage: true, endCursor: "next" }));
@@ -52,6 +56,17 @@ test("pages through a maintainer's sponsors", async () => {
 	});
 	assert.deepEqual(cursors, [null, "next"]);
 	assert.deepEqual([...sponsors].sort(), ["first", "second"]);
+	assert.match(query, /repositoryOwner\(login: \$login\)/);
+	assert.doesNotMatch(query, /user\(login: \$login\)/);
+	assert.doesNotMatch(query, /organization\(login: \$login\)/);
+});
+
+test("reads sponsors for either owner type", () => {
+	assert.deepEqual([...sponsorsFromPayload(payload(["UserSponsor"]))], ["usersponsor"]);
+	assert.deepEqual(
+		[...sponsorsFromPayload(payload(["OrgSponsor"], undefined, "Organization"))],
+		["orgsponsor"],
+	);
 });
 
 async function runMain(authorIsSponsor) {

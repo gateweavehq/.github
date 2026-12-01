@@ -3,38 +3,37 @@ import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 const SPONSOR_QUERY = `query ($login: String!, $cursor: String) {
-  user(login: $login) {
-    sponsorshipsAsMaintainer(first: 100, after: $cursor) {
-      nodes {
-        sponsorEntity {
-          __typename
-          ... on User { login }
-          ... on Organization { login }
+  repositoryOwner(login: $login) {
+    __typename
+    ... on User {
+      sponsorshipsAsMaintainer(first: 100, after: $cursor) {
+        nodes {
+          sponsorEntity {
+            __typename
+            ... on User { login }
+            ... on Organization { login }
+          }
         }
+        pageInfo { hasNextPage endCursor }
       }
-      pageInfo { hasNextPage endCursor }
     }
-  }
-  organization(login: $login) {
-    sponsorshipsAsMaintainer(first: 100, after: $cursor) {
-      nodes {
-        sponsorEntity {
-          __typename
-          ... on User { login }
-          ... on Organization { login }
+    ... on Organization {
+      sponsorshipsAsMaintainer(first: 100, after: $cursor) {
+        nodes {
+          sponsorEntity {
+            __typename
+            ... on User { login }
+            ... on Organization { login }
+          }
         }
+        pageInfo { hasNextPage endCursor }
       }
-      pageInfo { hasNextPage endCursor }
     }
   }
 }`;
 
 function connectionOf(payload) {
-	return (
-		payload?.data?.user?.sponsorshipsAsMaintainer ??
-		payload?.data?.organization?.sponsorshipsAsMaintainer ??
-		null
-	);
+	return payload?.data?.repositoryOwner?.sponsorshipsAsMaintainer ?? null;
 }
 
 export function sponsorsFromPayload(payload) {
