@@ -119,7 +119,8 @@ async function addSponsorLabel(fetchImpl, apiUrl, token, repository, issueNumber
 export async function main({ env = process.env, fetchImpl = fetch } = {}) {
 	const eventPath = env.GITHUB_EVENT_PATH;
 	const repository = env.GITHUB_REPOSITORY;
-	const token = env.SPONSORS_TOKEN || env.GITHUB_TOKEN;
+	const token = env.GITHUB_TOKEN;
+	const sponsorsToken = env.SPONSORS_TOKEN || token;
 	if (!eventPath || !repository || !token) throw new Error("Missing GitHub Actions context");
 	const event = JSON.parse(readFileSync(eventPath, "utf8"));
 	const issue = event.issue;
@@ -133,7 +134,7 @@ export async function main({ env = process.env, fetchImpl = fetch } = {}) {
 		.filter(Boolean);
 	const sponsorSets = [];
 	for (const target of targets) {
-		sponsorSets.push(await sponsorLogins(target, { apiUrl, token, fetchImpl }));
+		sponsorSets.push(await sponsorLogins(target, { apiUrl, token: sponsorsToken, fetchImpl }));
 	}
 	if (!sponsorSets.some((set) => set.has(author))) return { labelled: false, author };
 

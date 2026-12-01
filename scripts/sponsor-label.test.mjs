@@ -69,7 +69,7 @@ test("reads sponsors for either owner type", () => {
 	);
 });
 
-async function runMain(authorIsSponsor) {
+async function runMain(authorIsSponsor, { sponsorsToken = undefined } = {}) {
 	const dir = mkdtempSync(join(tmpdir(), "sponsor-label-"));
 	const eventPath = join(dir, "event.json");
 	writeFileSync(
@@ -77,9 +77,11 @@ async function runMain(authorIsSponsor) {
 		JSON.stringify({ issue: { number: 12, user: { login: "Octocat" } } }),
 	);
 	const calls = [];
+	const authorizations = [];
 	const fetchImpl = async (url, init = {}) => {
 		const text = String(url);
 		calls.push(`${init.method ?? "GET"} ${text}`);
+		authorizations.push(init.headers?.authorization);
 		if (text.endsWith("/graphql")) {
 			return jsonResponse(authorIsSponsor ? payload(["octocat"]) : payload(["someoneelse"]));
 		}
@@ -91,11 +93,12 @@ async function runMain(authorIsSponsor) {
 			GITHUB_EVENT_PATH: eventPath,
 			GITHUB_REPOSITORY: "gateweavehq/track",
 			GITHUB_TOKEN: "test",
+			...(sponsorsToken ? { SPONSORS_TOKEN: sponsorsToken } : {}),
 			SPONSOR_TARGETS: "gateweavehq,xgame92",
 		},
 		fetchImpl,
 	});
-	return { result, calls };
+	return { result, calls, authorizations };
 }
 
 test("labels an issue opened by a sponsor", async () => {
@@ -103,6 +106,17 @@ test("labels an issue opened by a sponsor", async () => {
 	assert.equal(result.labelled, true);
 	assert(calls.some((call) => call.startsWith("POST https://api.github.com/repos/gateweavehq/track/labels")));
 	assert(calls.some((call) => call.startsWith("POST https://api.github.com/repos/gateweavehq/track/issues/12/labels")));
+});
+
+test("uses an optional sponsor token only for sponsor reads", async () => {
+	const { result, calls, authorizations } = await runMain(true, { sponsorsToken: "sponsor-readonly" });
+	assert.equal(result.labelled, true);
+	const graphqlIndexes = calls.flatMap((call, index) => (call.endsWith("/graphql") ? [index] : []));
+	const restIndexes = calls.flatMap((call, index) => (call.endsWith("/graphql") ? [] : [index]));
+	assert(graphqlIndexes.length > 0);
+	assert(restIndexes.length > 0);
+	for (const index of graphqlIndexes) assert.equal(authorizations[index], "Bearer sponsor-readonly");
+	for (const index of restIndexes) assert.equal(authorizations[index], "Bearer test");
 });
 
 test("does not label an issue opened by a non-sponsor", async () => {
