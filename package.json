@@ -1,0 +1,12 @@
+{
+	"name": "gateweave-community-health",
+	"private": true,
+	"type": "module",
+	"engines": {
+		"node": ">=22"
+	},
+	"scripts": {
+		"prepare": "node scripts/secret-scan/install-hook.mjs",
+		"test": "node --test \"scripts/*.test.mjs\""
+	}
+}
