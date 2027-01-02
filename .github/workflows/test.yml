@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER == 'depot' && github.event.pull_request.head.repo.fork != true && 'depot-ubuntu-24.04-4' || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v7
         with:
